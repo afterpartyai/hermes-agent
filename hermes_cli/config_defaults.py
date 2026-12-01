@@ -1394,6 +1394,7 @@ DEFAULT_CONFIG = {
     # Skills — external skill directories shared across tools/agents. Paths are expanded (~, ${VAR})
     # and resolved; read-only — creation goes to ~/.hermes/skills/ unless create_dir redirects it.
     "skills": {
+        "ss33_search": False,  # Include SS33 in general Hub searches (sends search terms to SS33).
         "external_dirs": [],   # e.g. ["~/.agents/skills", "/shared/team-skills"]
         "index_desc_limit": 60,  # skill-index description chars (60..1024); wider routes better, costs tokens
         # Where skill_manage-created skills go (empty = profile-local dir). When set, new skills land here

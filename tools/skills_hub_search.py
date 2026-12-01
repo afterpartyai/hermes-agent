@@ -14,11 +14,14 @@ import json
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+from hermes_cli.config import load_config_readonly
 from tools.skills_hub_clawhub import ClawHubSource
 from tools.skills_hub_github import GitHubAuth, GitHubSource, _filter_results_by_provider, _provider_filter_of
 from tools.skills_hub_models import SkillMeta, SkillSource, TRUST_RANK, _dedupe_by_trust, hub
 from tools.skills_hub_official import HermesIndexSource, OptionalSkillSource
 from tools.skills_hub_skillssh import SkillsShSource
+from tools.skills_hub_ss33 import SS33Source
 from tools.skills_hub_sources import BrowseShSource, LobeHubSource, UrlSource, WellKnownSkillSource
 
 # Log-record parity with the origin module.
@@ -101,6 +104,7 @@ def create_source_router(auth: Optional[GitHubAuth] = None) -> list[SkillSource]
     from tools.skills_hub import TapsManager
     if auth is None:
         auth = GitHubAuth()
+    skills_config = load_config_readonly().get("skills") or {}
     return [
         OptionalSkillSource(auth=auth),   # official optional skills (highest priority)
         HermesIndexSource(auth=auth),     # centralized index (search + resolved install paths)
@@ -110,6 +114,7 @@ def create_source_router(auth: Optional[GitHubAuth] = None) -> list[SkillSource]
         GitHubSource(auth=auth, extra_taps=TapsManager().list_taps()),
         ClawHubSource(),
         LobeHubSource(),
+        SS33Source(search_by_default=isinstance(skills_config, dict) and skills_config.get("ss33_search") is True),
         BrowseShSource(),                 # browse.sh site-specific browser skills
     ]
 
@@ -138,7 +143,8 @@ def _select_active_sources(sources: list[SkillSource], source_filter: str) -> li
     cuts every source's results. "official" is always queried alongside an
     explicit source filter.
     """
-    effective = "all" if _provider_filter_of(source_filter) else source_filter
+    provider_filter = _provider_filter_of(source_filter)
+    effective = "all" if provider_filter else source_filter
     index_available = effective == "all" and any(
         src.source_id() == "hermes-index" and getattr(src, "is_available", False) for src in sources
     )
@@ -146,6 +152,8 @@ def _select_active_sources(sources: list[SkillSource], source_filter: str) -> li
     for src in sources:
         sid = src.source_id()
         if effective != "all" and sid != effective and sid != "official":
+            continue
+        if isinstance(src, SS33Source) and effective != sid and (provider_filter or not src.search_by_default):
             continue
         if index_available and sid in _API_SOURCE_IDS:
             continue

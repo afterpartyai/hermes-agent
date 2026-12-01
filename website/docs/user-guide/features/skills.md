@@ -755,6 +755,12 @@ hermes skills tap add myorg/skills-repo           # Add a custom GitHub source
 | `github` | `openai/skills/k8s` | Direct GitHub repo/path installs and custom taps. |
 | `clawhub`, `lobehub`, `browse-sh` | Source-specific identifiers | Community or marketplace integrations. |
 
+Search [Skill Store 33](https://ss33.ai/) on demand with `hermes skills search "react accessibility" --source ss33`.
+Use the returned `ss33:publisher/skill-ref` identifier with `hermes skills install`.
+Installs use community trust and require the store to return the skill and its supporting files.
+To include SS33 in general Skills Hub searches, set `skills.ss33_search: true` in `config.yaml`.
+Both explicit and opted-in searches send the search query to SS33.
+
 ### Integrated hubs and registries
 
 Hermes currently integrates with these skills ecosystems and discovery sources:

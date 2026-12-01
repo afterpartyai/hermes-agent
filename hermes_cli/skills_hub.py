@@ -259,6 +259,15 @@ def _resolve_source_meta_and_bundle(identifier: str, sources):
     """(meta, bundle, source) from ONE adapter — mixing skills.sh metadata with a ClawHub zip of
     a same-named skill once showed the wrong SKILL.md. Falls back to the first meta-only hit.
     """
+    from tools.skills_hub_ss33 import SS33Source
+
+    if identifier.startswith(SS33Source.IDENTIFIER_PREFIX):
+        source = next((src for src in sources if isinstance(src, SS33Source)), None)
+        if source is None:
+            return None, None, None
+        meta, bundle = source.resolve(identifier)
+        return meta, bundle, source
+
     first_meta = None
     first_meta_source = None
     for src in sources:
@@ -801,10 +810,12 @@ def _registry_prefixes() -> tuple:
     from tools.skills_hub_clawhub import ClawHubSource
     from tools.skills_hub_official import OptionalSkillSource
     from tools.skills_hub_skillssh import SkillsShSource
+    from tools.skills_hub_ss33 import SS33Source
     from tools.skills_hub_sources import BrowseShSource, LobeHubSource, UrlSource, WellKnownSkillSource
 
     return (
         *((f"{cls.SOURCE_ID}/", cls.SOURCE_ID) for cls in (OptionalSkillSource, ClawHubSource, LobeHubSource, BrowseShSource)),
+        (SS33Source.IDENTIFIER_PREFIX, SS33Source.SOURCE_ID),
         *((prefix, SkillsShSource.SOURCE_ID) for prefix in SkillsShSource._ID_PREFIX_ALIASES),
         (f"{WellKnownSkillSource.SOURCE_ID}:", WellKnownSkillSource.SOURCE_ID),
         ("http://", UrlSource.SOURCE_ID), ("https://", UrlSource.SOURCE_ID),
@@ -1754,7 +1765,7 @@ _SLASH_ACTIONS = {
 
 # Actions that need at least one argument -> usage lines printed when called bare.
 _SLASH_USAGE = {
-    "search": ("[bold red]Usage:[/] /skills search <query> [--source skills-sh|github|official|nvidia|openai|anthropic|huggingface] [--limit N] [--json]\n",),
+    "search": ("[bold red]Usage:[/] /skills search <query> [--source skills-sh|github|official|ss33|nvidia|openai|anthropic|huggingface] [--limit N] [--json]\n",),
     "install": ("[bold red]Usage:[/] /skills install <identifier-or-url> [--name <name>] [--category <cat>] [--force] [--now]\n",),
     "inspect": ("[bold red]Usage:[/] /skills inspect <identifier>\n",),
     "uninstall": ("[bold red]Usage:[/] /skills uninstall <name> [--now]\n",),
